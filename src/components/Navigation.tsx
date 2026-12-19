@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
+import { useAcademyUrl } from "./utils/academy";
 import { Menu, X, QrCode } from "lucide-react";
 import logoImage from "../assets/logo-256.webp";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -143,6 +144,7 @@ function MovingSquares() {
 }
 
 export function Navigation() {
+  const academyUrl = useAcademyUrl();
   const [isOpen, setIsOpen] = useState(false);
   const [isQROpen, setIsQROpen] = useState(false);
 
@@ -174,7 +176,7 @@ export function Navigation() {
             <Link to="/faq" className="text-sm text-white/60 hover:text-white transition-colors">
               FAQ
             </Link>
-            <Link to="/academy" className="text-sm text-white/60 hover:text-white transition-colors">
+            <Link to={academyUrl} className="text-sm text-white/60 hover:text-white transition-colors">
               Academy
             </Link>
             <a 
@@ -238,7 +240,7 @@ export function Navigation() {
                   </Link>
 
                   <Link 
-                    to="/academy" 
+                    to={academyUrl}
                     onClick={closeMenu}
                     className="w-full text-center py-4 text-white/60 hover:text-white transition-colors"
                   >

@@ -18,13 +18,14 @@ const turnstile = {
   remove: vi.fn(),
 };
 
-async function openDemoForm() {
-  window.history.pushState({}, '', '/academy');
+async function openDemoForm(path = '/academy') {
+  window.history.pushState({}, '', path);
   render(<App />);
   const user = userEvent.setup();
-  const toggle = screen.getByRole('button', { name: /get the free demo/i });
+  const toggle = screen.getByRole('button', { name: /send me the free cheat sheet/i });
   await user.click(toggle);
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('textbox')).toHaveFocus();
   return user;
 }
 
@@ -47,8 +48,8 @@ describe('Wick Masters free demo form', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = await openDemoForm();
 
-    await user.type(screen.getByLabelText(/email address for the free demo/i), ' trader@example.com ');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.type(screen.getByLabelText(/email address for the free cheat sheet/i), ' trader@example.com ');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/check your inbox/i);
     // No email? Same Telegram fallback as the full guide thank-you page.
@@ -87,13 +88,13 @@ describe('Wick Masters free demo form', () => {
     expect(consent).not.toBeChecked();
     expect(consent).toHaveAccessibleName(/unsubscribe anytime/i);
     // Read before submitting: the box comes before the Send button.
-    const send = screen.getByRole('button', { name: /email me the demo/i });
+    const send = screen.getByRole('button', { name: /send me the free cheat sheet/i });
     expect(consent.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(consent);
     expect(consent).toBeChecked();
 
-    await user.type(screen.getByLabelText(/email address for the free demo/i), 'trader@example.com');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.type(screen.getByLabelText(/email address for the free cheat sheet/i), 'trader@example.com');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
 
     // The demo is sent either way; the choice rides along for the automation.
     await screen.findByText(/check your inbox/i);
@@ -105,26 +106,52 @@ describe('Wick Masters free demo form', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = await openDemoForm();
 
-    const input = screen.getByLabelText(/email address for the free demo/i);
+    const input = screen.getByLabelText(/email address for the free cheat sheet/i);
     await user.type(input, 'not-an-email');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
 
     expect(screen.getByText(/enter a valid email address/i)).toBeInTheDocument();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('shows an error when the request fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+  it('can retry with a new token after a network error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(new Response(null));
+    vi.stubGlobal('fetch', fetchMock);
     const user = await openDemoForm();
 
-    await user.type(screen.getByLabelText(/email address for the free demo/i), 'trader@example.com');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.type(screen.getByLabelText(/email address for the free cheat sheet/i), 'trader@example.com');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not send your request/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not request your free cheat sheet/i);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     // The token may be spent: the widget is reset for the retry.
     expect(turnstile.reset).toHaveBeenCalledWith('widget-1');
+    act(() => widgetOptions?.callback?.('retry-token'));
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/free cheat sheet requested/i);
+    expect(fetchMock.mock.calls[1][1].body.get('token')).toBe('retry-token');
+  });
+
+  it('keeps social attribution and counts only visits and submissions in the browser', async () => {
+    const gtag = vi.fn();
+    vi.stubGlobal('gtag', gtag);
+    const request = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn().mockReturnValue(request.promise);
+    vi.stubGlobal('fetch', fetchMock);
+    const user = await openDemoForm('/academy?utm_source=tiktok&source=bio&marketing_consent=yes&token=fake#cheat-sheet');
+    expect(gtag.mock.calls).toEqual([['event', 'academy_view']]);
+    await user.type(screen.getByRole('textbox'), 'trader@example.com');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
+    expect(screen.getByRole('button', { name: /requesting your free cheat sheet/i })).toBeDisabled();
+    expect(Object.fromEntries(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      source: 'academy', referral_source: 'bio', utm_source: 'tiktok',
+      marketing_consent: 'no', token: 'turnstile-token',
+    });
+    request.resolve(new Response(null));
+    await screen.findByRole('status');
+    expect(gtag.mock.calls).toEqual([['event', 'academy_view'], ['event', 'academy_cheat_sheet_submit']]);
+    expect(window.location.search).toContain('utm_source=tiktok');
   });
 
   it('waits for the Turnstile check before sending', async () => {
@@ -133,27 +160,27 @@ describe('Wick Masters free demo form', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = await openDemoForm();
 
-    await user.type(screen.getByLabelText(/email address for the free demo/i), 'trader@example.com');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.type(screen.getByLabelText(/email address for the free cheat sheet/i), 'trader@example.com');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
     expect(screen.getByText(/checking that you are human/i)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
     // An expired token is dropped too.
     act(() => widgetOptions?.callback?.('late-token'));
     act(() => widgetOptions?.['expired-callback']?.());
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
     expect(fetchMock).not.toHaveBeenCalled();
 
     act(() => widgetOptions?.callback?.('fresh-token'));
     expect(screen.queryByText(/checking that you are human/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
     await screen.findByText(/check your inbox/i);
     expect(fetchMock.mock.calls[0][1].body.get('token')).toBe('fresh-token');
   });
 
   it('removes the widget when the form closes', async () => {
     const user = await openDemoForm();
-    await user.click(screen.getByRole('button', { name: /get the free demo/i }));
+    await user.click(screen.getByRole('button', { name: /close form/i }));
     expect(turnstile.remove).toHaveBeenCalledWith('widget-1');
   });
 
@@ -163,8 +190,8 @@ describe('Wick Masters free demo form', () => {
     const user = await openDemoForm();
 
     await user.type(screen.getByLabelText(/^website$/i), 'spam.example');
-    await user.type(screen.getByLabelText(/email address for the free demo/i), 'bot@example.com');
-    await user.click(screen.getByRole('button', { name: /email me the demo/i }));
+    await user.type(screen.getByLabelText(/email address for the free cheat sheet/i), 'bot@example.com');
+    await user.click(screen.getByRole('button', { name: /send me the free cheat sheet/i }));
 
     await screen.findByRole('status');
     expect(fetchMock.mock.calls[0][1].body.get('website')).toBe('spam.example');

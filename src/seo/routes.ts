@@ -70,9 +70,9 @@ const BUILDER: PageSeo = {
 
 const ACADEMY: PageSeo = {
   path: "/academy",
-  title: "UnleakTrade Academy | Wick Masters, the arcade guide to crypto charts",
+  title: "Free Candlestick Cheat Sheet | Wick Masters by UnleakTrade Academy",
   description:
-    "Learn to read crypto charts one pattern at a time. Download the free Wick Masters demo: candlestick basics, the seven single-candle patterns and a printable cheat sheet.",
+    "Get the free Candlestick Cheat Sheet by email. The illustrated PDF covers 9 candle shapes and includes Levels 0 and 1 of Wick Masters.",
   indexable: true,
   // Shared links show the guide, not the protocol (1200x630, like the default).
   ogImage: `${SITE_URL}/og-academy.png`,

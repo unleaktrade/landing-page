@@ -1,8 +1,10 @@
 import logoImage from "../assets/logo-256.webp";
 import { Link } from "react-router";
+import { useAcademyUrl } from "./utils/academy";
 import { TELEGRAM_URL, TIKTOK_URL, YOUTUBE_URL } from "./utils/links";
 
 export function Footer() {
+  const academyUrl = useAcademyUrl();
   return (
     <footer className="nav-bar border-t border-white/5 px-6 lg:px-8 py-12">
       <div className="max-w-7xl mx-auto">
@@ -27,7 +29,7 @@ export function Footer() {
           
           {/* Social links */}
           <div className="flex flex-wrap items-center justify-center gap-6">
-            <Link to="/academy" className="text-sm text-white/60 hover:text-white/90 transition-colors">
+            <Link to={academyUrl} className="text-sm text-white/60 hover:text-white/90 transition-colors">
               Academy
             </Link>
             <a href="https://github.com/unleaktrade" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white/90 transition-colors">
