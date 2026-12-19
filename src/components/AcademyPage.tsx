@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, BookOpen, ChartCandlestick, ChartLine, Download, Music2, Shapes, ShoppingCart, TriangleAlert, Trophy } from "lucide-react";
+import { BookOpen, ChartCandlestick, ChartLine, Mail, Music2, Shapes, ShoppingCart, TriangleAlert, Trophy, ZoomIn } from "lucide-react";
 import { Youtube } from "./BrandIcons";
 import { AcademyDemoForm } from "./AcademyDemoForm";
 import { TIKTOK_URL, WICKMASTERS_CHECKOUT_URL, YOUTUBE_URL } from "./utils/links";
@@ -35,9 +35,9 @@ const levels: { label: string; icon: LucideIcon; topic: string; description: str
   {
     label: "Level 1",
     icon: Shapes,
-    topic: "The seven single-candle patterns",
+    topic: "Reading single candles",
     description:
-      "The seven one-candle shapes beginners meet first, what each one suggests about the balance between buyers and sellers, and why none of them is a signal on its own.",
+      "Learn how the body and wicks reflect the balance between buyers and sellers, and why a candle on its own is never a signal.",
     demo: true,
   },
   {
@@ -59,19 +59,7 @@ const levels: { label: string; icon: LucideIcon; topic: string; description: str
 export const RISK_NOTICE =
   "Educational only. Not financial advice. Crypto-assets are volatile and you can lose all the money you put in. Wick Masters does not recommend any asset, exchange or trading venue.";
 
-// Pages rendered from the free demo PDF (public/academy, WebP, 640x905).
-const previewPages = [
-  {
-    src: "/academy/wickmasters-pattern-card.webp",
-    alt: "Wick Masters Pattern Card for the hammer: the candle, the pattern in context, and the Looks like, Tells you, Valid only when, Trap and Play it boxes",
-    caption: "Level 1 Pattern Card: the hammer",
-  },
-  {
-    src: "/academy/wickmasters-cheatsheet-01.webp",
-    alt: "Wick Masters cheat sheet 1, Single candles: the nine one-candle shapes with a one-line reminder for each",
-    caption: "Cheat sheet 1: single candles",
-  },
-];
+const sheetPreview = "/academy/wickmasters-cheatsheet-01.webp";
 
 function SectionHeader({ title, intro }: { title: string; intro?: string }) {
   return (
@@ -85,112 +73,112 @@ function SectionHeader({ title, intro }: { title: string; intro?: string }) {
 }
 
 export function AcademyPage() {
-  // The demo form opens on demand so the paid guide stays the primary action.
   const [demoOpen, setDemoOpen] = useState(false);
+
+  useEffect(() => {
+    window.gtag?.("event", "academy_view");
+  }, []);
 
   return (
     <div className="academy-page min-h-screen text-white">
-      {/* Hero */}
-      <section className="relative pt-32 pb-20 px-6 lg:px-8">
-        <div className="relative max-w-4xl mx-auto">
-          {/* CSS entrance, not motion: it plays from the prerendered HTML. */}
-          <div className="enter-up scrim academy-balance text-center space-y-6">
-            <p className="legible text-white/70">Free trading education</p>
-            {/* No text shadow on the gradient word: with transparent text the
-                shadow shows through and darkens it. */}
-            <h1 className="text-4xl lg:text-5xl tracking-tight leading-tight">
-              <span className="legible text-white">UnleakTrade</span>{" "}
-              <span className="bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">Academy</span>
+      <section id="cheat-sheet" className="academy-offer relative px-6 lg:px-8">
+        <div className="academy-sheet max-w-5xl mx-auto glass-card border border-white/10 rounded-3xl">
+          <div>
+            <p className="text-white/70 text-sm mb-2">UnleakTrade Academy · Wick Masters</p>
+            <h1 className="text-3xl lg:text-5xl tracking-tight leading-tight">
+              Get the free{" "}
+              <span className="bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
+                Candlestick Cheat Sheet
+              </span>
             </h1>
-            <p className="legible text-white/80 text-lg leading-relaxed max-w-2xl mx-auto">
-              Learn to read crypto charts, one pattern at a time.
+            <p className="text-white/80 mt-2">
+              9 candle shapes. One illustrated reference. Plus Levels 0 and 1 of Wick Masters.
             </p>
+          </div>
+          <a
+            href={sheetPreview}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="academy-sheet-preview text-cyan-400 text-sm"
+          >
+            <img
+              src={sheetPreview}
+              width={640}
+              height={905}
+              alt="Wick Masters cheat sheet 1 shows nine single candles in context, including the hammer, doji and shooting star"
+            />
+            <span className="inline-flex items-center gap-2">
+              <ZoomIn className="w-4 h-4" aria-hidden="true" />
+              Enlarge preview<span className="sr-only"> (opens in a new tab)</span>
+            </span>
+          </a>
+          <div className="min-w-0">
+            <p className="text-white/80 text-sm mb-3">
+              We’ll email you a link to the free PDF. Find the cheat sheet on page 19.
+            </p>
+            <button
+              type="button"
+              aria-expanded={demoOpen}
+              aria-controls="academy-demo-panel"
+              onClick={() => setDemoOpen((open) => !open)}
+              className={demoOpen ? "text-white/80 text-sm underline" : "academy-primary rounded-lg text-white"}
+            >
+              {demoOpen ? "Close form" : (
+                <>
+                  <Mail className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  Send me the free cheat sheet
+                </>
+              )}
+            </button>
+            <div id="academy-demo-panel" hidden={!demoOpen} className="mt-4">
+              {demoOpen && <AcademyDemoForm />}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Wick Masters */}
-      <section className="relative pb-20 px-6 lg:px-8">
+      <section className="relative px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
-          <div className="relative glass-card border border-white/10 rounded-3xl p-6 md:p-12 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-transparent to-cyan-500/5 pointer-events-none" />
-
-            <div className="academy-card relative">
-              {/* Rendered from the guide cover (public/academy, WebP). Eager:
-                  it sits above the fold next to the buy button. */}
-              <img
-                src="/academy/wickmasters-cover.webp"
-                width={480}
-                height={678}
-                decoding="async"
-                alt="Wick Masters cover: the arcade guide to reading crypto charts, by UnleakTrade Academy"
-                className="academy-cover"
-              />
-
-              <div className="academy-body flex-1 min-w-0">
-                <p className="text-white/70 mb-3">UnleakTrade Academy presents</p>
-                <h2 className="text-white text-3xl lg:text-4xl tracking-tight mb-4">Wick Masters</h2>
-                <p className="text-white/80 text-lg leading-relaxed">
-                  The arcade guide to reading crypto charts. 11 levels and a Boss Level: candles, chart patterns,
-                  supply and demand, volume, timeframes, setups and risk.
-                </p>
-
-                {/* The paid guide is the primary action: brand gradient, glow and
-                    first in reading order. The free demo is the secondary,
-                    outlined action next to it. */}
-                <div className="academy-cta mt-8">
-                  {/* Same tab: checkout, then back to /academy/thanks.
-                      No price here: it lives on the checkout only. */}
-                  <a
-                    href={WICKMASTERS_CHECKOUT_URL}
-                    className="academy-buy text-white rounded-lg"
-                  >
-                    <ShoppingCart className="w-4 h-4 flex-shrink-0" />
-                    {/* Short enough to stay on one line on a 360px phone; the
-                        cheat sheets are listed in the note under the buttons. */}
-                    <span>Get the full guide</span>
-                    <ArrowRight className="academy-buy-arrow w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                  </a>
-
-                  {/* The demo PDF is sent by email so each download is tracked in
-                      Airtable: this button only reveals the email form. */}
-                  <button
-                    type="button"
-                    aria-expanded={demoOpen}
-                    aria-controls="academy-demo-panel"
-                    onClick={() => setDemoOpen((open) => !open)}
-                    className="academy-demo rounded-lg border border-white/20 bg-white/5 text-white/90 hover:bg-white/10 transition-colors"
-                  >
-                    <Download className="w-4 h-4 flex-shrink-0" />
-                    <span>Get the free demo</span>
-                  </button>
-                </div>
-                <div id="academy-demo-panel" hidden={!demoOpen} className="academy-demo-panel mt-6">
-                  {demoOpen && <AcademyDemoForm />}
-                </div>
-                <p className="text-white/70 text-sm mt-4">
-                  <span className="bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">Full guide:</span>{" "}
-                  all 11 levels, the Boss Level and 10 cheat sheets. One-time purchase through Stripe, download
-                  links by email a minute later.
-                </p>
-                <p className="text-white/60 text-sm mt-2">
-                  Not sure yet? The free demo covers the first levels and the first cheat sheet. Leave your email and we send you the download link.
-                </p>
-              </div>
+          <div className="academy-card glass-card border border-white/10 rounded-3xl p-6 md:p-12">
+            <img
+              src="/academy/wickmasters-cover.webp"
+              width={480}
+              height={678}
+              loading="lazy"
+              decoding="async"
+              alt="Wick Masters cover: the arcade guide to reading crypto charts, by UnleakTrade Academy"
+              className="academy-cover"
+            />
+            <div className="academy-body flex-1 min-w-0">
+              <h2 className="text-white text-3xl lg:text-4xl tracking-tight mb-4">Wick Masters full guide</h2>
+              <p className="text-white/80 text-lg leading-relaxed">
+                Explore all 11 levels, the Boss Level and 10 cheat sheets. Learn how to read chart patterns,
+                supply and demand, volume, timeframes, setups and risk.
+              </p>
+              <a
+                href={WICKMASTERS_CHECKOUT_URL}
+                className="inline-flex items-center gap-2 px-6 py-3 mt-6 rounded-lg border border-white/20 bg-white/5 text-white/90 hover:bg-white/10 transition-colors"
+              >
+                <ShoppingCart className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                Get the full guide
+              </a>
+              <p className="text-white/70 text-sm mt-4">
+                One-time purchase through Stripe. We’ll email you the download links.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
       {/* What's inside: the home page "Built for serious traders" step cards,
-          with the ValueProps icon tile. Hierarchy per card: Free demo badge,
+          with the ValueProps icon tile. Hierarchy per card: Free PDF badge,
           then the level as an eyebrow, then the title, then the paragraph.
           No hover state, so nothing reads as clickable. */}
       <section className="relative py-20 px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <SectionHeader
             title="What's inside the guide"
-            intro="The levels in reading order and what each one teaches. The first three come with the free demo."
+            intro="The levels in reading order and what each one teaches. The free PDF includes Start Here and Levels 0 and 1."
           />
           <ol className="space-y-6">
             {levels.map((level, i) => (
@@ -201,7 +189,7 @@ export function AcademyPage() {
                 <div className="flex-1 min-w-0">
                   {level.demo && (
                     <span className="inline-flex items-center px-3 py-1 mb-3 rounded-full bg-gradient-to-r from-purple-500/20 to-cyan-400/20 border border-white/10 text-xs">
-                      <span className="bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">Free demo</span>
+                      <span className="bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">Free PDF</span>
                     </span>
                   )}
                   <p className={`text-sm uppercase tracking-wide mb-2 ${i % 2 ? "text-cyan-400" : "text-purple-400"}`}>{level.label}</p>
@@ -214,22 +202,18 @@ export function AcademyPage() {
         </div>
       </section>
 
-      {/* Peek inside: two pages of the free demo, so visitors see the guide
-          before they buy. Lazy: below the fold, and kept light for phones. */}
       <section className="relative py-20 px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
-          <SectionHeader
-            title="Peek inside"
-            intro="Two pages from the free demo: a Pattern Card and the first cheat sheet."
+          <SectionHeader title="Peek inside" intro="The hammer pattern card from Level 1 of the free PDF." />
+          <img
+            className="academy-pattern mx-auto rounded-2xl border border-white/10"
+            src="/academy/wickmasters-pattern-card.webp"
+            width={640}
+            height={905}
+            loading="lazy"
+            decoding="async"
+            alt="Wick Masters pattern card showing a hammer candle after a fall, with its features, context and common traps"
           />
-          <div className="academy-preview">
-            {previewPages.map((page) => (
-              <figure key={page.src} className="glass-card border border-white/10 rounded-2xl p-4">
-                <img src={page.src} width={640} height={905} loading="lazy" decoding="async" alt={page.alt} />
-                <figcaption className="text-white/70 text-sm">{page.caption}</figcaption>
-              </figure>
-            ))}
-          </div>
         </div>
       </section>
 

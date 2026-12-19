@@ -84,11 +84,11 @@ describe('App routing', () => {
     expect(screen.getAllByText(/julien sie/i).length).toBeGreaterThan(0);
   });
 
-  it('renders the academy page with the demo button, the paid checkout link and the risk notice', () => {
+  it('renders the academy page with the free cheat sheet, the paid checkout link and the risk notice', () => {
     renderAt('/academy');
-    expect(screen.getByRole('heading', { level: 1, name: /unleaktrade academy/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /get the free candlestick cheat sheet/i })).toBeInTheDocument();
     // The demo PDF is only sent by email (tracked in Airtable), never linked here.
-    const demo = screen.getByRole('button', { name: /get the free demo/i });
+    const demo = screen.getByRole('button', { name: /send me the free cheat sheet/i });
     expect(demo).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('a[href*="cloudfront.net"]')).toBeNull();
     const buy = screen.getByRole('link', { name: /get the full guide/i });
@@ -96,8 +96,14 @@ describe('App routing', () => {
     // Same tab: Stripe brings the buyer back to /academy/thanks.
     expect(buy).not.toHaveAttribute('target');
     expect(WICKMASTERS_CHECKOUT_URL).toMatch(/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/);
-    // The paid guide is the primary CTA: first in reading order, before the demo.
-    expect(buy.compareDocumentPosition(demo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('9 candle shapes. One illustrated reference. Plus Levels 0 and 1 of Wick Masters.')).toBeVisible();
+    expect(screen.getByText(/email you a link to the free PDF/i)).toBeVisible();
+    const preview = screen.getByRole('link', { name: /enlarge preview/i });
+    const sheet = within(preview).getByRole('img', { name: /nine single candles/i });
+    expect(sheet).toHaveAttribute('src', '/academy/wickmasters-cheatsheet-01.webp');
+    expect(preview).toHaveAttribute('href', sheet.getAttribute('src'));
+    expect(preview.compareDocumentPosition(buy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(demo.compareDocumentPosition(buy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The price lives only on the Stripe checkout, never on the landing page.
     expect(document.body.textContent).not.toMatch(/eur|€|\$\d/i);
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
@@ -119,20 +125,23 @@ describe('App routing', () => {
     renderAt('/');
     const user = userEvent.setup();
     await user.click(screen.getAllByRole('link', { name: /^academy$/i })[0]);
-    expect(screen.getByRole('heading', { level: 1, name: /unleaktrade academy/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /get the free candlestick cheat sheet/i })).toBeInTheDocument();
   });
 
   it('promotes Wick Masters under the hero CTA and in the closing call to action', async () => {
-    renderAt('/');
-    const promos = screen.getAllByRole('link', { name: /wick masters.*learn to read crypto charts/i });
+    renderAt('/?utm_source=youtube&utm_medium=shorts&ref=profile&session_id=private');
+    const promos = screen.getAllByRole('link', { name: /get the free candlestick cheat sheet/i });
     expect(promos).toHaveLength(2);
-    promos.forEach((link) => expect(link).toHaveAttribute('href', '/academy'));
+    const destination = '/academy?utm_source=youtube&utm_medium=shorts&ref=profile#cheat-sheet';
+    promos.forEach((link) => expect(link).toHaveAttribute('href', destination));
     // First in reading order: right after the hero Request Access button.
     const heroCta = screen.getAllByRole('button', { name: /request access/i })[0];
     expect(heroCta.compareDocumentPosition(promos[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const user = userEvent.setup();
     await user.click(promos[0]);
-    expect(screen.getByRole('heading', { level: 1, name: /unleaktrade academy/i })).toBeInTheDocument();
+    expect(window.location.href.endsWith(destination)).toBe(true);
+    expect(document.getElementById('cheat-sheet')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /get the free candlestick cheat sheet/i })).toBeInTheDocument();
   });
 
   it('redirects unknown routes to home', () => {

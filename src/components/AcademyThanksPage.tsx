@@ -1,12 +1,13 @@
 import { Link } from "react-router";
+import { useAcademyUrl } from "./utils/academy";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { RISK_NOTICE } from "./AcademyPage";
 import { TELEGRAM_URL } from "./utils/links";
 
 // Thank-you page after buying the Wick Masters full guide. It only says what
-// happens next and reads nothing from the URL, so it is safe to render on the
-// server and to land on directly.
+// happens next. The return link preserves campaign parameters only.
 export function AcademyThanksPage() {
+  const academyUrl = useAcademyUrl();
   return (
     <div className="min-h-screen text-white">
       <section className="relative pt-32 pb-20 px-6 lg:px-8">
@@ -41,7 +42,7 @@ export function AcademyThanksPage() {
                 with the email address you used and we will resend the links.
               </p>
               <Link
-                to="/academy"
+                to={academyUrl}
                 className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />

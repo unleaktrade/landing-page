@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { useLocation } from "react-router";
 import { MailCheck, Send } from "lucide-react";
+import { campaignParams } from "./utils/academy";
 import { isValidEmail } from "./utils/validation";
 import { TELEGRAM_URL, TURNSTILE_SITE_KEY, WICKMASTERS_DEMO_WEBHOOK_URL } from "./utils/links";
 import { loadTurnstile } from "./utils/turnstile";
 import type { TurnstileApi } from "./utils/turnstile";
 
-type Status = "idle" | "sending" | "sent" | "error";
+type Status = "idle" | "sending" | "submitted" | "error";
 
 // Free demo request: the email goes to an Airtable webhook, which logs it in
 // the Orders table and emails the download link. Airtable sends no CORS
@@ -17,6 +19,7 @@ type Status = "idle" | "sending" | "sent" | "error";
 // the automation verifies it server-side before doing anything, then dedupes
 // and rate-limits on its side.
 export function AcademyDemoForm() {
+  const { search } = useLocation();
   const [email, setEmail] = useState("");
   // Honeypot: hidden from people and assistive tech, bots tend to fill it.
   const [website, setWebsite] = useState("");
@@ -76,12 +79,17 @@ export function AcademyDemoForm() {
       return;
     }
     setStatus("sending");
+    const campaign = campaignParams(search);
+    // Airtable expects source=academy regardless of the referring site.
+    const referral = campaign.get("source");
+    if (referral) campaign.set("referral_source", referral);
     try {
       await fetch(WICKMASTERS_DEMO_WEBHOOK_URL, {
         method: "POST",
         mode: "no-cors",
         // URLSearchParams sets Content-Type: application/x-www-form-urlencoded.
         body: new URLSearchParams({
+          ...Object.fromEntries(campaign),
           email: value,
           website,
           source: "academy",
@@ -89,27 +97,30 @@ export function AcademyDemoForm() {
           marketing_consent: consent ? "yes" : "no",
         }),
       });
-      setStatus("sent");
+      setStatus("submitted");
     } catch {
       // The token may have been consumed: get a fresh one for the retry.
       setToken("");
       turnstileRef.current?.api.reset(turnstileRef.current.id);
       setStatus("error");
+      return;
     }
+    // The opaque response cannot confirm delivery. Only Airtable records a send.
+    window.gtag?.("event", "academy_cheat_sheet_submit");
   };
 
-  if (status === "sent") {
+  if (status === "submitted") {
     return (
       <div role="status" className="academy-demo-form flex items-start gap-3 rounded-lg border border-white/10 bg-white/5 p-4">
         <MailCheck className="w-5 h-5 flex-shrink-0 text-cyan-400" aria-hidden="true" />
         <div className="space-y-2">
           <p className="text-white/80 text-sm leading-relaxed">
-            Check your inbox: the download link for the free demo is on its way from UnleakTrade Academy, usually
-            within a minute.
+            Free cheat sheet requested. Check your inbox for the PDF link from UnleakTrade Academy.
+            It usually arrives within a minute.
           </p>
           {/* Same fallback as the full guide thank-you page. */}
           <p className="text-white/70 text-sm leading-relaxed">
-            Nothing after 10 minutes? Look in your spam folder first. Still nothing: message us on{" "}
+            Nothing after 10 minutes? Look in your spam folder first. Still nothing? Message us on{" "}
             <a
               href={TELEGRAM_URL}
               target="_blank"
@@ -128,11 +139,12 @@ export function AcademyDemoForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="academy-demo-form">
       <label htmlFor="academy-demo-email" className="block text-white/80 text-sm mb-2">
-        Email address for the free demo
+        Email address for the free cheat sheet
       </label>
       <div className="academy-demo-row">
         <input
           id="academy-demo-email"
+          autoFocus
           type="email"
           name="email"
           autoComplete="email"
@@ -165,10 +177,10 @@ export function AcademyDemoForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="academy-demo academy-demo-submit rounded-lg border border-white/20 bg-white/5 text-white/90 hover:bg-white/10 transition-colors disabled:opacity-50"
+        className="academy-primary academy-demo-submit rounded-lg text-white disabled:opacity-50"
       >
         <Send className="w-4 h-4 flex-shrink-0" />
-        <span>{status === "sending" ? "Sending..." : "Email me the demo"}</span>
+        <span>{status === "sending" ? "Requesting your free cheat sheet..." : "Send me the free cheat sheet"}</span>
       </button>
       <div className="academy-hp" aria-hidden="true">
         <label htmlFor="academy-demo-website">Website</label>
@@ -195,7 +207,7 @@ export function AcademyDemoForm() {
       )}
       {status === "error" && (
         <p role="alert" className="text-red-400 text-sm mt-2">
-          We could not send your request. Check your connection and try again, or message us on{" "}
+          We could not request your free cheat sheet. Check your connection and try again, or message us on{" "}
           <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline">
             Telegram
           </a>
@@ -203,8 +215,7 @@ export function AcademyDemoForm() {
         </p>
       )}
       <p className="text-white/60 text-xs mt-2">
-        We use your email to send you the download link, and lessons and offers only if you tick the box.
-        Unsubscribe anytime.
+        We’ll email you the free PDF link. You’ll only get lessons and offers if you tick the box.
       </p>
     </form>
   );

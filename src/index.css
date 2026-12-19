@@ -4248,51 +4248,56 @@ html {
   box-shadow: 0 0 40px rgb(139 92 246 / 0.25);
 }
 
-/* Phones: the card stacks under the centered cover, so its copy, buttons and
-   demo form are centered on the same axis. Left aligned once the cover sits
-   beside it (48rem). */
 .academy-body {
   text-align: center;
 }
 
-.academy-body .academy-demo-form {
-  margin-inline: auto;
+.academy-offer {
+  padding-block: 5rem 3rem;
 }
 
-.academy-body .academy-cta {
-  justify-content: center;
-}
-
-.academy-cta {
-  display: flex;
-  flex-direction: column;
+.academy-sheet {
+  display: grid;
   gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
 }
 
-/* Primary CTA (paid guide). `isolation` keeps both layers inside the button:
- * ::after is the brand gradient fill, ::before the glow behind it. Only the
- * glow's opacity and transforms animate, so nothing re-blurs over the
- * WarpField. */
-.academy-buy,
-.academy-demo {
+.academy-sheet-preview {
+  justify-self: center;
+  cursor: zoom-in;
+  text-align: center;
+}
+
+.academy-sheet-preview img {
+  width: clamp(8rem, calc(50svh - 12rem), 13rem);
+  height: auto;
+  margin: 0 auto 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 0.5rem;
+  box-shadow: 0 0 40px rgb(139 92 246 / 0.25);
+}
+
+.academy-pattern {
+  width: min(100%, 28rem);
+  height: auto;
+}
+
+.academy-primary {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
-  text-align: center;
-}
-
-/* Same shape as the home page hero CTA (px-8 py-4, regular weight, 16px
-   icons); the glow is what marks it as the primary action. */
-.academy-buy {
+  gap: 0.5rem;
   isolation: isolate;
-  padding: 1rem 2rem;
+  width: 100%;
+  padding: 1rem 0.5rem;
+  font-size: 0.875rem;
   box-shadow: 0 10px 30px -12px rgb(139 92 246 / 0.5), 0 6px 24px -14px rgb(34 211 238 / 0.4);
   transition: transform 0.2s ease;
 }
 
-.academy-buy::before {
+.academy-primary::before {
   content: "";
   position: absolute;
   inset: -3px;
@@ -4305,70 +4310,70 @@ html {
   pointer-events: none;
 }
 
-.academy-buy::after {
+.academy-primary::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(to right, var(--color-purple-600), var(--color-cyan-400));
+  background: linear-gradient(to right, var(--color-purple-600), #087590);
   pointer-events: none;
 }
 
-.academy-buy:hover {
+.academy-primary:hover {
   transform: translateY(-2px);
 }
 
-.academy-buy:hover::before,
-.academy-buy:focus-visible::before {
+.academy-primary:hover::before,
+.academy-primary:focus-visible::before {
   opacity: 0.9;
 }
 
-/* Hidden on phones: a full width button with an icon at each end around a
-   centered label reads as unbalanced. */
-.academy-buy-arrow {
-  display: none;
-  transition: transform 0.2s ease;
-}
-
-.academy-buy:hover .academy-buy-arrow {
-  transform: translateX(4px);
-}
-
-.academy-demo {
-  padding: 1rem 2rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .academy-buy,
-  .academy-buy-arrow {
-    transition: none;
-  }
-
-  .academy-buy:hover,
-  .academy-buy:hover .academy-buy-arrow {
+  .academy-primary:hover {
     transform: none;
   }
 }
 
-
-
-@media (min-width: 40rem) {
-  .academy-cta {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .academy-cta > * {
-    white-space: nowrap;
-  }
-
-  .academy-buy-arrow {
-    display: block;
+@media (max-width: 24rem) {
+  .academy-sheet h1 {
+    font-size: 1.625rem;
   }
 }
 
 @media (min-width: 48rem) {
+  .academy-offer {
+    padding-block: 8rem 4rem;
+  }
+
+  .academy-sheet {
+    grid-template-columns: minmax(0, 1fr) 40%;
+    gap: 1rem 3rem;
+    padding: 3rem;
+    text-align: left;
+  }
+
+  .academy-sheet > :first-child {
+    align-self: end;
+  }
+
+  .academy-sheet-preview {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .academy-sheet-preview img {
+    width: 100%;
+    max-width: 20rem;
+  }
+
+  .academy-primary {
+    width: auto;
+    font-size: 1rem;
+    padding-inline: 1.5rem;
+  }
+
   .academy-card {
     flex-direction: row;
     align-items: center;
@@ -4379,16 +4384,7 @@ html {
     text-align: left;
   }
 
-  .academy-body .academy-demo-form {
-    margin-inline: 0;
-  }
-
-  .academy-body .academy-cta {
-    justify-content: flex-start;
-  }
-
   .academy-cover {
-    align-self: center;
     width: 14rem;
   }
 }
@@ -4525,41 +4521,5 @@ html {
 
   .academy-promo:hover .academy-promo-arrow {
     transform: none;
-  }
-}
-
-/*
- * Academy "Peek inside" preview: two pages from the free demo (A4, 640x905
- * WebP). Stacked on phones, side by side from 40rem.
- */
-.academy-preview {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  max-width: 48rem;
-  margin-inline: auto;
-}
-
-.academy-preview figure {
-  margin: 0;
-}
-
-.academy-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 640 / 905;
-  border-radius: 0.75rem;
-  border: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.academy-preview figcaption {
-  margin-top: 0.75rem;
-  text-align: center;
-}
-
-@media (min-width: 40rem) {
-  .academy-preview {
-    grid-template-columns: 1fr 1fr;
   }
 }
